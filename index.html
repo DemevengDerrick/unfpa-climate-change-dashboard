@@ -112,7 +112,9 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .lyr input[type=range]{width:96px;accent-color:var(--accent)}
 .muted{color:var(--muted);font-size:12px}
 /* pinned under the scrolling settings, so it is always on screen */
-details.disc{flex:none;border-top:1px solid var(--line);padding:8px 14px 10px;background:var(--surface);max-height:40%;overflow-y:auto}
+.pinned{flex:none;border-top:1px solid var(--line);background:var(--surface);padding:8px 14px 10px;max-height:42%;overflow-y:auto}
+.methlink{display:inline-block;margin-top:6px;font-size:12px;font-weight:600;color:var(--accent);text-decoration:none}
+.methlink:hover{text-decoration:underline}
 details.disc summary{cursor:pointer;color:var(--muted);font-size:12px;font-weight:600}
 details.disc p{font-size:11px;color:var(--muted);line-height:1.4;margin:6px 0 0}
 .side-h{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
@@ -161,7 +163,8 @@ details.disc p{font-size:11px;color:var(--muted);line-height:1.4;margin:6px 0 0}
   #themeBtn{display:none}
   #ctl{left:8px;right:8px;top:8px;bottom:auto;width:auto;max-height:calc(100% - 16px)}
   #ctl.closed .scroll{display:none}
-  details.disc{padding:6px 12px 8px}
+  .pinned{padding:6px 12px 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .methlink{margin-top:0}
   #ctlHead{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;font-weight:600;font-size:13px;border:0;background:none;color:var(--ink);font-family:inherit;text-align:left;width:100%}
   #ctlHead span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #side{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:46%}
@@ -231,7 +234,10 @@ details.disc p{font-size:11px;color:var(--muted);line-height:1.4;margin:6px 0 0}
       <div class="lyr"><input type="checkbox" id="globe"><label for="globe" class="grow">Show as a globe</label></div>
       </div>
     </div>
+    <div class="pinned">
     <details class="disc" id="discBox" open><summary>Boundaries disclaimer</summary><p id="disc"></p></details>
+    <a class="methlink" href="charts.html#sec=data&amp;t=notes" title="Hazard methodology (UNICEF GCHD), STAC catalog and suggested citation">Methodology and how to cite ›</a>
+    </div>
   </aside>
   <aside class="panel" id="side"></aside>
 </div>
@@ -400,7 +406,7 @@ function buildMap(){
         greyL:{type:"raster",tiles:GREY.light,tileSize:256,maxzoom:16,attribution:GREY.attribution},
         greyD:{type:"raster",tiles:GREY.dark,tileSize:256,maxzoom:16,attribution:GREY.attribution},
         osm:{type:"raster",tiles:OSM.tiles,tileSize:256,maxzoom:19,attribution:OSM.attribution},
-        cty:{type:"geojson",data:{type:"FeatureCollection",features:CTY_FEATS},promoteId:"u",attribution:"Boundaries: United Nations Geospatial · Data: UNFPA Population Hazard Exposure Database"},
+        cty:{type:"geojson",data:{type:"FeatureCollection",features:CTY_FEATS},promoteId:"u",attribution:"Boundaries: United Nations Geospatial · Hazards: <a href=\"https://github.com/unicef/GCHD\" target=\"_blank\" rel=\"noopener\">UNICEF GCHD</a> · Data: UNFPA Population Hazard Exposure Database"},
         dots:{type:"geojson",data:{type:"FeatureCollection",features:DOT_FEATS},promoteId:"u"},
         bnd:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"MultiLineString",coordinates:lines}}},
         disp:{type:"geojson",data:{type:"FeatureCollection",features:disp}}},

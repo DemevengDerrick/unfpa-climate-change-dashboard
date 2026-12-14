@@ -124,6 +124,10 @@ table.dt tr:hover td{background:var(--hit)}
 #loading{padding:60px 20px;text-align:center;color:var(--muted)}
 .prose{max-width:900px}
 .prose h3{font-size:14px;margin:16px 0 4px}
+.prose a{color:var(--accent)}
+.cite{border-left:4px solid var(--accent)}
+.cite h3:first-of-type{margin-top:10px}
+.cite blockquote{margin:6px 0 10px;padding:10px 14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:13px}
 .prose p,.prose li{color:var(--ink2)}
 .kv{display:grid;grid-template-columns:180px 1fr;gap:4px 12px;font-size:12.5px}
 .kv div:nth-child(odd){color:var(--muted)}
@@ -171,7 +175,7 @@ table.dt tr:hover td{background:var(--hit)}
     <button data-tab="multi" data-secs="groups preg">Multi-hazard</button>
     <button data-tab="ssp" data-secs="ssp">Trends</button>
     <button data-tab="data" data-secs="data">Data table</button>
-    <button data-tab="notes" data-secs="data">Notes &amp; metadata</button>
+    <button data-tab="notes" data-secs="data">Methodology, citation &amp; notes</button>
   </nav>
 </header>
 <main>
@@ -275,6 +279,16 @@ table.dt tr:hover td{background:var(--hit)}
   </div>
 </section>
 <section class="view" id="v-notes">
+  <div class="card prose cite" id="method">
+    <h2>Methodology and citation</h2>
+    <h3>Methodology</h3>
+    <p>Documentation for each hazard (source, processing steps, thresholds and processing scripts) is in the GCHD repository: <a href="https://github.com/unicef/GCHD" target="_blank" rel="noopener">github.com/unicef/GCHD</a>.</p>
+    <p>The STAC catalog lists the metadata for each layer: <a href="https://unicef.github.io/GCHD/STAC_catalog/browser/" target="_blank" rel="noopener">unicef.github.io/GCHD/STAC_catalog/browser</a>.</p>
+    <h3>How to cite</h3>
+    <p>Suggested form:</p>
+    <blockquote>UNICEF (2026). Global Children's Hazard Database (GCHD). United Nations Children's Fund. <a href="https://github.com/unicef/GCHD" target="_blank" rel="noopener">https://github.com/unicef/GCHD</a> (accessed date).</blockquote>
+    <p>Please also cite the underlying data producers: ECMWF/Copernicus ERA5 for heat, TerraClimate for SPEI, and WorldPop for population.</p>
+  </div>
   <div class="card prose" id="notes"></div>
   <div class="card"><h2>Hazard taxonomy</h2><div class="tablewrap" id="taxTable"></div></div>
   <div class="card"><h2>Hazard metadata (Metadata sheet)</h2><div class="tablewrap" id="metaTable"></div></div>
@@ -747,7 +761,8 @@ function mapHref(){const sec=["groups","preg","ssp"].includes(S.sec)?S.sec:"grou
   if(S.geo.startsWith("c|"))p.set("c",D.countries[+S.geo.split("|")[1]].c);else if(S.geo.startsWith("g|"))p.set("geo",S.geo);
   return"index.html#"+p.toString();}
 function readHash(){const p=new URLSearchParams(location.hash.slice(1));if(![...p.keys()].length)return;
-  if(["groups","preg","ssp"].includes(p.get("sec")))S.sec=p.get("sec");
+  if(["groups","preg","ssp","data"].includes(p.get("sec")))S.sec=p.get("sec");
+  if(S.sec==="data"&&["data","notes"].includes(p.get("t")))S.sub.data=p.get("t");
   if(p.get("hz")!=null&&HIDX[p.get("hz")]!=null)S.hz=HIDX[p.get("hz")];
   const g=+p.get("g");if(p.get("g")!=null&&g>=0&&g<NG)S.g=g;
   const m=p.get("m");if(m&&MEAS[S.sec]&&MEAS[S.sec].some(x=>x[0]===m))S.meas[S.sec]=m;
