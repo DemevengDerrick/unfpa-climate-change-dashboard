@@ -282,20 +282,36 @@ function decLine(a,q){const out=new Array(a.length/2);let x=0,y=0;for(let i=0;i<
 function buildGeo(){
   const q=G.q;CTY_FEATS=[];DOT_FEATS=[];
   G.f.forEach(f=>{const c=CIDX[f.u];const coords=f.g.map(p=>p.map(r=>decLine(r,q)));
-    let x0=180,x1=-180,y0=90,y1=-90,s0=360,s1=0;
-    coords.forEach(p=>p[0].forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);const xs=x<0?x+360:x;s0=Math.min(s0,xs);s1=Math.max(s1,xs);}));
-    const bb=(s1-s0)<(x1-x0)?[s0,y0,s1,y1]:[x0,y0,x1,y1];
+    /* extent of each polygon: longitude interval [west, east] and latitude range (shapes are split at the date line) */
+    const ext=coords.map(p=>{let x0=180,x1=-180,y0=90,y1=-90;p[0].forEach(([x,y])=>{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;});return[x0,x1,y0,y1];});
     const props={u:f.u,c:c==null?-1:c,ds:c!=null&&!!D.countries[c].ds};
     CTY_FEATS.push({type:"Feature",properties:props,geometry:{type:"MultiPolygon",coordinates:coords}});
     if(f.a<2500)DOT_FEATS.push({type:"Feature",properties:{...props,big:f.a>=300},geometry:{type:"Point",coordinates:[f.x,f.y]}});
-    if(c!=null){const d=D.countries[c];d.bb=d.bb?unionBB(d.bb,bb):bb;d.pt=[f.x,f.y];d.label=f.n;}});
+    if(c!=null){const d=D.countries[c];d.ext=(d.ext||[]).concat(ext);d.pt=[f.x,f.y];d.label=f.n;}});
 }
-function unionBB(a,b){/* both boxes in the same longitude frame when possible */
-  const sh=bb=>bb[0]<0?[bb[0]+360,bb[1],bb[2]+360,bb[3]]:bb;
-  const m=(p,r)=>[Math.min(p[0],r[0]),Math.min(p[1],r[1]),Math.max(p[2],r[2]),Math.max(p[3],r[3])];
-  const n=m(a,b),s=m(sh(a),sh(b));return(s[2]-s[0])<(n[2]-n[0])?s:n;}
-function scopeBounds(mem){let bb=null;mem.forEach(c=>{const b=D.countries[c].bb;if(b)bb=bb?unionBB(bb,b):b;});
-  if(!bb)return null;if(bb[2]-bb[0]>300)return[-170,-56,180,78];return[[bb[0],bb[1]],[bb[2],bb[3]]];}
+/* Smallest bounds holding a set of polygon extents. Longitudes are treated as a circle: the box is the complement of
+   the widest stretch of longitude that holds no land, so groups crossing the date line (Pacific) or the Greenwich
+   meridian (Africa, Europe) are both fitted tightly. Returns [[west,south],[east,north]] with east > west (east may
+   exceed 180), or null when the shapes go round the whole world. */
+function fitExtent(ext){if(!ext.length)return null;
+  const iv=ext.map(([w,e])=>{const a=((w%360)+360)%360;return[a,a+Math.max(0,e-w)];}).sort((p,q)=>p[0]-q[0]);
+  const m=[];iv.forEach(i=>{const l=m[m.length-1];if(l&&i[0]<=l[1])l[1]=Math.max(l[1],i[1]);else m.push([i[0],i[1]]);});
+  let gap=m[0][0]+360-m[m.length-1][1],west=m[0][0],east=m[m.length-1][1];   /* gap across 0/360 */
+  for(let k=0;k<m.length-1;k++){const g=m[k+1][0]-m[k][1];if(g>gap){gap=g;west=m[k+1][0];east=m[k][1]+360;}}
+  if(gap<20||east-west>250)return null;   /* (nearly) world-wide: use the standard world view */
+  if(west>=180){west-=360;east-=360;}
+  let s=90,n=-90;ext.forEach(([,,y0,y1])=>{s=Math.min(s,y0);n=Math.max(n,y1);});
+  return[[west,Math.max(s,-70)],[east,Math.min(n,80)]];}
+const WORLD=[[-170,-56],[180,78]];
+/* Fit a country group on the places where its people live: areas holding less than 0.2% of the group's
+   population (small remote territories) do not stretch the view, though they are still coloured. */
+function scopeBounds(mem){const pop=c=>D.P[pI(0,c)]||0,tot=mem.reduce((t,c)=>t+pop(c),0);
+  let keep=mem.filter(c=>D.countries[c].ext&&pop(c)>=0.002*tot);if(!keep.length)keep=mem.filter(c=>D.countries[c].ext);
+  return fitExtent(keep.flatMap(c=>D.countries[c].ext))||WORLD;}
+function countryBounds(c){const d=D.countries[c];if(!d.ext)return null;
+  /* fit the polygons holding most of the land: drop specks under 1% of the largest polygon's extent */
+  const size=e=>(e[1]-e[0])*(e[3]-e[2]),big=Math.max(...d.ext.map(size));
+  return fitExtent(d.ext.filter(e=>size(e)>=0.01*big))||WORLD;}
 
 /* ---------- map ---------- */
 function readColors(){const cs=getComputedStyle(document.documentElement);["nodata","na","grid","off","ocean","bnd","disp","sel","hatch","bg","surface"].forEach(k=>COL[k]=cs.getPropertyValue("--"+k).trim());}
@@ -305,8 +321,8 @@ function buildMap(){
   readColors();
   const lines=G.b.map(l=>decLine(l,G.q));
   const disp=G.disp.flatMap(d=>d.l.map(l=>({type:"Feature",properties:{s:d.s},geometry:{type:"LineString",coordinates:decLine(l,G.q)}})));
-  map=new maplibregl.Map({container:"map",attributionControl:false,renderWorldCopies:false,maxPitch:0,dragRotate:false,
-    bounds:[-170,-56,180,78],fitBoundsOptions:{padding:fitPad()},
+  map=new maplibregl.Map({container:"map",attributionControl:false,renderWorldCopies:true,maxPitch:0,dragRotate:false,
+    bounds:WORLD,fitBoundsOptions:{padding:fitPad()},
     style:{version:8,sources:{
         sat:{type:"raster",tiles:SAT.tiles,tileSize:256,maxzoom:15,attribution:SAT.attribution},
         greyL:{type:"raster",tiles:GREY.light,tileSize:256,maxzoom:16,attribution:GREY.attribution},
@@ -346,9 +362,16 @@ function buildMap(){
   map.on("click",e=>{const p=pick(e);hideTip();if(p)selectCountry(p.c);else selectCountry(null);});
 }
 /* keep fitted extents clear of the floating panels, but never squeeze the map on smaller screens */
-function fitPad(){const W=$("#map").clientWidth,H=$("#map").clientHeight;
-  if(innerWidth<=900)return{top:Math.min(70,H*.15),bottom:Math.min(H*.3,200),left:20,right:20};
-  const l=360,r=W>=1500?370:30;return{top:30,bottom:30,left:Math.min(l,W*.3),right:r};}
+/* The padding is measured from the panels as they are on screen, so the fitted area is the part of the map
+   that is actually visible between them. If the panels leave too little room, they are allowed to overlap. */
+function fitPad(){const W=$("#map").clientWidth,H=$("#map").clientHeight,ctl=$("#ctl"),side=$("#side"),g=16;
+  const shown=el=>el&&el.offsetParent!==null&&el.offsetHeight>0;
+  const squeeze=(a,b,room,min)=>{const k=a+b>room-min?Math.max(0,(room-min)/(a+b)):1;return[a*k,b*k];};
+  if(innerWidth<=900){
+    const top=shown(ctl)?ctl.offsetTop+ctl.offsetHeight+g:g,bottom=shown(side)?H-side.offsetTop+g:g;
+    const [t,b]=squeeze(top,bottom,H,Math.min(220,H*.45));return{top:t,bottom:b,left:g,right:g};}
+  const left=shown(ctl)?ctl.offsetLeft+ctl.offsetWidth+g:g,right=shown(side)?W-side.offsetLeft+g:g;
+  const [l,r]=squeeze(left,right,W,Math.min(320,W*.4));return{top:g+8,bottom:g+8,left:l,right:r};}
 function outOf(c){return S.geo!=="world"&&!MEM.has(c);}
 let MEM=new Set();
 function applyLayers(){if(!map||!READY)return;
@@ -457,7 +480,7 @@ function profile(c){const d=D.countries[c],h=S.hz,g=S.g;
     s+='<p class="muted">Hazard footprints are fixed at 2025; the change comes from population only.</p>';}
   return s+`<a class="sidelink" href="${dashHref(c)}">Open ${esc(d.n)} in charts and tables →</a>`;}
 function selectCountry(c,noFly){S.sel=c;if(c!=null&&outOf(c)){S.geo="world";$("#selGeo").value="world";}if(map&&READY)map.setFilter("sel",["==",["get","u"],c==null?"":D.countries[c].c]);
-  render();if(c!=null&&!noFly&&D.countries[c].bb){const b=D.countries[c].bb;map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:fitPad(),maxZoom:5,duration:900});}}
+  render();if(c!=null&&!noFly){const b=countryBounds(c);if(b)map.fitBounds(b,{padding:fitPad(),maxZoom:5.5,duration:900});}}
 
 /* ---------- URL state shared with the dashboard ---------- */
 function stateParams(c){const p=new URLSearchParams();p.set("sec",S.sec);p.set("hz",D.hazards[S.hz].k);p.set("g",S.g);p.set("m",S.measure);
