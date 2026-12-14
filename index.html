@@ -121,6 +121,9 @@ details.disc summary{cursor:pointer;color:var(--muted);font-size:12px;font-weigh
 details.disc p{font-size:11px;color:var(--muted);line-height:1.4;margin:6px 0 0}
 .side-h{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
 .side-h h2{font-size:16px;margin:0;font-weight:650;flex:1;line-height:1.25}
+.pdfbtn{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:650;color:var(--accent);border:1px solid var(--accent);border-radius:7px;padding:2px 7px;text-decoration:none;margin-top:1px}
+.pdfbtn:hover{background:var(--accent);color:var(--accent-ink)}
+.pdfbtn svg{width:13px;height:13px}
 .side-h button{font:inherit;font-size:18px;line-height:1;background:none;border:0;color:var(--muted);cursor:pointer;padding:0 2px}
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 10px}
 .chip{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:11.5px;color:var(--ink2)}
@@ -142,6 +145,8 @@ details.disc p{font-size:11px;color:var(--muted);line-height:1.4;margin:6px 0 0}
 .skey .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
 .sidelink{display:block;margin-top:6px;font-size:12.5px;color:var(--accent);text-decoration:none;font-weight:600}
 .sidelink:hover{text-decoration:underline}
+.printbtn{display:flex;align-items:center;justify-content:center;gap:7px;margin:12px 0 4px;padding:8px 12px;border-radius:9px;border:1.5px solid var(--accent);color:var(--accent);background:none;font-size:13px;font-weight:600;text-decoration:none}
+.printbtn:hover{background:var(--accent);color:var(--accent-ink,#fff)}
 .tip{position:fixed;z-index:50;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px #0003;padding:8px 10px;font-size:12.5px;max-width:300px;display:none}
 .tip b{font-weight:650}
 .tip .r{display:flex;justify-content:space-between;gap:14px}
@@ -545,9 +550,10 @@ const scopeLabel=()=>S.geo==="world"?"World":geoName(S.geo);
 function topList(){const all=rankList(),showAll=S.showAll||all.length<=TOPN+3,rows=showAll?all:all.slice(0,TOPN);
   const max=Math.max(1e-9,...all.map(r=>Math.abs(r.v)));
   const html=rows.length?bars(rows.map((r,i)=>({l:`${i+1}. ${D.countries[r.c].n}`,v:Math.abs(r.v),txt:fmtV(r.v),click:r.c,color:colorOf(r.v),sel:r.c===S.lastSel})),fmtV,max,"cty"):'<p class="muted">No data for this selection.</p>';
-  return`<div class="side-h"><h2>Highest values · ${esc(scopeLabel())}</h2></div>
+  return`<div class="side-h"><h2>Highest values · ${esc(scopeLabel())}</h2><a class="pdfbtn" href="${printHref(null)}" target="_blank" rel="noopener" title="Print the ${esc(S.geo==="world"?"world":scopeLabel())} profile or save it as PDF (opens in a new tab)">${PRINT_ICON}PDF</a></div>
     <p class="muted" style="margin:0 0 6px">${esc(measureName())}. ${all.length} areas with at least ${PM.has(S.measure)?"10,000 pregnant women":"100,000 people in the group"}. Click a country on the map or in the list for its profile.</p>
-    ${html}${all.length>TOPN+3?`<button class="morebtn" id="moreList">${S.showAll?"Show the top "+TOPN+" only":"Show all "+all.length+" ›"}</button>`:""}`;}
+    ${html}${all.length>TOPN+3?`<button class="morebtn" id="moreList">${S.showAll?"Show the top "+TOPN+" only":"Show all "+all.length+" ›"}</button>`:""}
+    <a class="printbtn" href="${printHref(null)}" target="_blank" rel="noopener" title="Opens a print-ready A4 profile in a new tab. Choose Save as PDF in the print dialog.">${PRINT_ICON}Print ${esc(S.geo==="world"?"world":scopeLabel())} profile or save as PDF</a>`;}
 function backToList(){S.lastSel=S.sel;S.sel=null;if(map&&READY)map.setFilter("sel",["==",["get","u"],""]);
   const rk=rankList(),pos=rk.findIndex(r=>r.c===S.lastSel);if(pos>=TOPN)S.showAll=true;
   render();if(map){const b=S.geo==="world"?WORLD:scopeBounds(members(S.geo));map.fitBounds(b,{padding:fitPad(),duration:900});}}
@@ -555,7 +561,7 @@ function profile(c){const d=D.countries[c],h=S.hz,g=S.g;
   const rk=rankList(),pos=rk.findIndex(r=>r.c===c),prev=pos>0?rk[pos-1].c:null,next=pos>=0&&pos<rk.length-1?rk[pos+1].c:null;
   let s=`<div class="sidenav"><button class="back" id="backList" title="Back to the highest values for ${esc(scopeLabel())}">← Back to list</button>
     ${pos>=0?`<button class="step" ${prev==null?"disabled":`data-step="${prev}"`} title="Previous country in the list" aria-label="Previous country">‹</button><span class="pos">${pos+1} of ${rk.length}</span><button class="step" ${next==null?"disabled":`data-step="${next}"`} title="Next country in the list" aria-label="Next country">›</button>`:""}</div>
-    <div class="side-h"><h2>${esc(d.n)}</h2><button id="closeSide" title="Close profile and return to the list" aria-label="Close profile">×</button></div>
+    <div class="side-h"><h2>${esc(d.n)}</h2><a class="pdfbtn" href="${printHref(c)}" target="_blank" rel="noopener" title="Print this profile or save it as PDF (opens in a new tab)">${PRINT_ICON}PDF</a><button id="closeSide" title="Close profile and return to the list" aria-label="Close profile">×</button></div>
     <div class="chips"><span class="chip">${esc(gval(c,"r"))}</span><span class="chip">${esc(gval(c,"y27"))}</span>${d.f?`<span class="chip">${esc(d.f)} (OECD 2025)</span>`:""}${d.ds?'<span class="chip">Disputed territory</span>':""}${d.ll?'<span class="chip">Landlocked</span>':""}</div>`;
   const hzRows=(val,fmt)=>{const rows=D.hazards.map((z,k)=>({k,z,v:val(k)})).filter(r=>r.v!=null&&!r.z.composite).sort((a,b)=>b.v-a.v).slice(0,10);
     return bars(rows.map(r=>({l:r.z.n,v:r.v,click:r.k,on:r.k===h})),fmt,100,"hz");};
@@ -576,7 +582,7 @@ function profile(c){const d=D.countries[c],h=S.hz,g=S.g;
     const rows=D.ssp.map((z,k)=>{const x=D.SE[seI(k,Y2025,h,c)],y=D.SE[seI(k,S.year,h,c)];return{l:z,v:x>0&&y!=null?100*(y-x)/x:null,on:k===S.ssp};}).filter(r=>r.v!=null);
     s+=`<div class="h3">Change 2025 to ${D.years[S.year]} by scenario</div>`+bars(rows.map(r=>({l:r.l,on:r.on,v:Math.abs(r.v),txt:fC(r.v),color:r.v>=0?DIV[6]:DIV[1]})),fC,null);
     s+='<p class="muted">Hazard footprints are fixed at 2025; the change comes from population only.</p>';}
-  return s+`<a class="sidelink" href="${dashHref(c)}">Open ${esc(d.n)} in charts and tables →</a>`;}
+  return s+`<a class="printbtn" href="${printHref(c)}" target="_blank" rel="noopener" title="Opens a print-ready A4 profile in a new tab. Choose Save as PDF in the print dialog.">${PRINT_ICON}Print profile or save as PDF</a><a class="sidelink" href="${dashHref(c)}">Open ${esc(d.n)} in charts and tables →</a>`;}
 function selectCountry(c,noFly){if(c==null&&S.sel!=null)S.lastSel=S.sel;S.sel=c;if(c!=null&&outOf(c)){S.geo="world";$("#selGeo").value="world";}if(map&&READY)map.setFilter("sel",["==",["get","u"],c==null?"":D.countries[c].c]);
   render();if(c!=null&&!noFly){const b=countryBounds(c);if(b)map.fitBounds(b,{padding:fitPad(),maxZoom:5.5,duration:900});}}
 
@@ -585,6 +591,8 @@ function stateParams(c){const p=new URLSearchParams();p.set("sec",S.sec);p.set("
   if(S.measure==="ssp"){p.set("ssp",S.ssp);p.set("y",D.years[S.year]);}if(isMulti())p.set("n",S.n);
   if(c!=null)p.set("c",D.countries[c].c);if(S.geo!=="world")p.set("geo",S.geo);return p;}
 function dashHref(c){return"charts.html#"+stateParams(c==null?S.sel:c).toString();}
+function printHref(c){const p=stateParams(c);p.set("print","1");return"charts.html#"+p.toString();}
+const PRINT_ICON='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M7 3h10v4H7zM5 8h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2zm4 8v2h6v-2zm8-5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>';
 function writeHash(){const p=stateParams(S.sel).toString();try{history.replaceState(null,"","#"+p);}catch(e){}$("#dashLink").href=dashHref();}
 function readHash(){const p=new URLSearchParams(location.hash.slice(1));if(![...p.keys()].length)return;
   if(["groups","preg","ssp"].includes(p.get("sec")))S.sec=p.get("sec");

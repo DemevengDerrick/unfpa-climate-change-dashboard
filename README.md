@@ -19,6 +19,8 @@ Open either page in a current version of Chrome, Edge, Firefox or Safari. Keep t
 
 The hazard and geography selections carry across sections and over to the map page.
 
+**Printable profiles.** Any country, region or country group can be printed or saved as PDF as a ready-to-use A4 profile (key figures, key findings, charts, comparison and SSP tables, sources and disclaimer). Use the **PDF** button in the map's side panel or **Print or save as PDF** on the charts page Overview, then choose "Save as PDF" in the print dialog.
+
 Group values are population-weighted: total people exposed divided by total population.
 
 Pregnant women come from WorldPop 2020 estimates at 1 km, while the population groups use WorldPop 2025 at 100 m, so they are shown separately from the population groups. The pregnancy estimates cover 107 countries and areas, mostly low- and middle-income countries. Other countries are shown as no data and are left out of group totals.
