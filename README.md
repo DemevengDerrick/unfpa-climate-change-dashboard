@@ -17,7 +17,7 @@ Open either page in a current version of Chrome, Edge, Firefox or Safari. Keep t
 - **Futures (SSP)** (total population, 2025–2100): Trends under SSP1–5 for people exposed, % exposed and population, by region.
 - **Data & notes**: sortable country tables for either dataset, CSV downloads, notes, metadata, hazard taxonomy and the database README.
 
-The hazard and geography selections carry across sections, and the maps zoom to each UNFPA region.
+The hazard and geography selections carry across sections and over to the map page.
 
 Group values are population-weighted: total people exposed divided by total population.
 
