@@ -166,11 +166,14 @@ details.disc p{font-size:11px;color:var(--muted);line-height:1.4;margin:6px 0 0}
       <div class="lyr"><input type="checkbox" id="lyrBnd" checked><label for="lyrBnd" class="grow">Boundaries</label></div>
       <div id="rasterList"></div>
       <div class="h3" style="margin-top:10px">Background</div>
-      <div class="lyr"><input type="radio" name="bm" id="bmNone" value="none" checked><label for="bmNone" class="grow">Plain</label></div>
+      <div class="lyr"><input type="radio" name="bm" id="bmGrey" value="grey" checked><label for="bmGrey" class="grow">Grey (Esri)</label></div>
+      <div class="lyr"><input type="radio" name="bm" id="bmOsm" value="osm"><label for="bmOsm" class="grow">OpenStreetMap (places and roads)</label></div>
       <div class="lyr"><input type="radio" name="bm" id="bmSat" value="sat"><label for="bmSat" class="grow">Satellite imagery (Sentinel-2, 2020)</label></div>
+      <div class="lyr"><input type="radio" name="bm" id="bmNone" value="none"><label for="bmNone" class="grow">None</label></div>
+      <p class="muted" style="margin:2px 0 0" id="bmNote"></p>
       <div class="lyr"><input type="checkbox" id="globe"><label for="globe" class="grow">Show as a globe</label></div>
       <hr>
-      <details class="disc"><summary>Boundaries disclaimer</summary><p id="disc"></p></details>
+      <details class="disc" open><summary>Boundaries disclaimer</summary><p id="disc"></p></details>
     </div>
   </aside>
   <aside class="panel" id="side"></aside>
@@ -207,11 +210,20 @@ const PM=new Set(["ppct","pnum","prural","pmulti"]);
 /* Gridded layers (hazard footprints, population grids). Each entry: {id, name, group, tiles:[url template], maxzoom, attribution, legend:{colors,labels}}.
    Tiles will come from Earth Engine exports; the list is empty until those are hosted. */
 const RASTERS=[];
+/* Background maps. The grey map follows the light/dark theme. OpenStreetMap and Esri draw their own borders and
+   names, which can differ from the UN boundaries drawn on top; the note under the choice says so. */
+const OSM_ATTR='© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
+const ESRI="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
+const GREY={light:[ESRI+"World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"],dark:[ESRI+"World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"],
+  attribution:'Basemap: Esri, HERE, Garmin, © OpenStreetMap contributors and the GIS user community'};
+const OSM={tiles:["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],attribution:OSM_ATTR};
+const BM_NOTE={grey:"The grey map shows some country names of its own, which may differ from the UN names and boundaries.",osm:"OpenStreetMap shows its own borders and place names, which may differ from the UN boundaries drawn on top. Lower the country exposure opacity to see it.",
+  sat:"Lower the country exposure opacity to see the imagery.",none:""};
 const SAT={tiles:["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg"],
   attribution:'<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless 2020</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2020)'};
 
 let READY=false,D,G,NC,NH,NG,NY,NK,ALL,CIDX={},HIDX={},Y2025=0,map,COL={},hovU=null,CTY_FEATS,DOT_FEATS;
-const S={sec:"groups",hz:0,g:0,measure:"pct",meas:{groups:"pct",preg:"ppct",ssp:"ssp"},ssp:1,year:0,n:3,geo:"world",sel:null,bm:"none",globe:false};
+const S={sec:"groups",hz:0,g:0,measure:"pct",meas:{groups:"pct",preg:"ppct",ssp:"ssp"},ssp:1,year:0,n:3,geo:"world",sel:null,bm:"grey",globe:false};
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -297,12 +309,18 @@ function buildMap(){
     bounds:[-170,-56,180,78],fitBoundsOptions:{padding:fitPad()},
     style:{version:8,sources:{
         sat:{type:"raster",tiles:SAT.tiles,tileSize:256,maxzoom:15,attribution:SAT.attribution},
+        greyL:{type:"raster",tiles:GREY.light,tileSize:256,maxzoom:16,attribution:GREY.attribution},
+        greyD:{type:"raster",tiles:GREY.dark,tileSize:256,maxzoom:16,attribution:GREY.attribution},
+        osm:{type:"raster",tiles:OSM.tiles,tileSize:256,maxzoom:19,attribution:OSM.attribution},
         cty:{type:"geojson",data:{type:"FeatureCollection",features:CTY_FEATS},promoteId:"u",attribution:"Boundaries: United Nations Geospatial · Data: UNFPA Population Hazard Exposure Database"},
         dots:{type:"geojson",data:{type:"FeatureCollection",features:DOT_FEATS},promoteId:"u"},
         bnd:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"MultiLineString",coordinates:lines}}},
         disp:{type:"geojson",data:{type:"FeatureCollection",features:disp}}},
       layers:[
         {id:"bg",type:"background",paint:{"background-color":COL.ocean}},
+        {id:"greyL",type:"raster",source:"greyL",layout:{visibility:"none"}},
+        {id:"greyD",type:"raster",source:"greyD",layout:{visibility:"none"}},
+        {id:"osm",type:"raster",source:"osm",layout:{visibility:"none"}},
         {id:"sat",type:"raster",source:"sat",layout:{visibility:"none"}},
         {id:"cty-fill",type:"fill",source:"cty",paint:{"fill-color":["coalesce",["feature-state","fc"],COL.nodata],"fill-opacity":["case",["boolean",["feature-state","out"],false],0.55,0.9]}},
         {id:"cty-hatch",type:"fill",source:"cty",filter:["==",["get","ds"],true],paint:{"fill-pattern":"hatch","fill-opacity":["case",["boolean",["feature-state","out"],false],0.4,1]}},
@@ -339,17 +357,20 @@ function applyLayers(){if(!map||!READY)return;
   map.setPaintProperty("cty-fill","fill-opacity",["case",["boolean",["feature-state","out"],false],Math.min(op,0.55),op]);
   map.setPaintProperty("cty-hatch","fill-opacity",["case",["boolean",["feature-state","out"],false],0.4*op,op]);
   ["bnd","disp-und","disp-loc"].forEach(l=>map.setLayoutProperty(l,"visibility",$("#lyrBnd").checked?"visible":"none"));
-  map.setLayoutProperty("sat","visibility",S.bm==="sat"?"visible":"none");
+  const dark=isDark(),vis={greyL:S.bm==="grey"&&!dark,greyD:S.bm==="grey"&&dark,osm:S.bm==="osm",sat:S.bm==="sat"};
+  Object.entries(vis).forEach(([l,v])=>map.setLayoutProperty(l,"visibility",v?"visible":"none"));
+  $("#bmNote").textContent=BM_NOTE[S.bm]||"";$("#bmNote").style.display=BM_NOTE[S.bm]?"":"none";
   RASTERS.forEach(r=>{const el=$("#r-"+r.id);if(map.getLayer("r-"+r.id))map.setLayoutProperty("r-"+r.id,"visibility",el&&el.checked?"visible":"none");});
   if(typeof map.setProjection==="function")map.setProjection({type:S.globe?"globe":"mercator"});
 }
+function isDark(){const t=document.documentElement.getAttribute("data-theme");return t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches;}
 function restyle(){/* colours that follow the light/dark theme */
   readColors();if(!map||!READY)return;
   map.setPaintProperty("bg","background-color",COL.ocean);
   map.setPaintProperty("bnd","line-color",COL.bnd);map.setPaintProperty("dots","circle-stroke-color",COL.bnd);
   ["disp-und","disp-loc"].forEach(l=>map.setPaintProperty(l,"line-color",COL.disp));
   ["hov","sel"].forEach(l=>map.setPaintProperty(l,"line-color",COL.sel));
-  if(map.hasImage("hatch"))map.updateImage("hatch",hatchImage());render();}
+  if(map.hasImage("hatch"))map.updateImage("hatch",hatchImage());applyLayers();render();}
 
 /* ---------- rendering ---------- */
 function render(){
@@ -475,7 +496,9 @@ function initControls(){
     const b=scopeBounds(v==="world"?ALL:members(v));if(b&&map)map.fitBounds(b,{padding:fitPad(),duration:900});});
   document.querySelectorAll("#secs button").forEach(b=>b.onclick=()=>setSec(b.dataset.sec));
   ["#lyrCty","#opCty","#lyrBnd"].forEach(id=>$(id).addEventListener("input",applyLayers));
-  document.querySelectorAll('input[name=bm]').forEach(r=>r.addEventListener("change",()=>{S.bm=r.value;applyLayers();}));
+  /* remember the background choice in this browser */
+  try{const b=localStorage.getItem("hx-bm");if(b&&BM_NOTE[b]!=null){S.bm=b;}}catch(e){}
+  document.querySelectorAll('input[name=bm]').forEach(r=>{r.checked=r.value===S.bm;r.addEventListener("change",()=>{S.bm=r.value;try{localStorage.setItem("hx-bm",S.bm);}catch(e){}applyLayers();});});
   $("#globe").addEventListener("change",e=>{S.globe=e.target.checked;applyLayers();});
   $("#search").addEventListener("change",e=>{const v=e.target.value.trim().toLowerCase();const c=ALL.find(c=>D.countries[c].n.toLowerCase()===v)??ALL.find(c=>D.countries[c].n.toLowerCase().startsWith(v));
     if(c!=null){if(outOf(c)){S.geo="world";$("#selGeo").value="world";}selectCountry(c);e.target.value="";}});

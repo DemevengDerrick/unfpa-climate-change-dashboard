@@ -6,7 +6,7 @@ Interactive dashboard for the UNFPA Population Hazard Exposure Database (2025 ba
 
 The explorer has two linked pages. Each one has a button that opens the other on the same hazard, population group and country.
 
-- **`index.html`: map (main page, about 6.9 MB).** A full-screen map of country exposure for the population groups (2025), pregnant women (2020) and SSP futures to 2100. It has a "Focus on" zoom to any region or country group, a profile for each country (top hazards, urban and rural split, several hazards at once), the highest values, a satellite background and a globe view. It loads the MapLibre GL map library from the web, so it needs an internet connection. Gridded hazard and population layers from Google Earth Engine will be added later.
+- **`index.html`: map (main page, about 6.9 MB).** A full-screen map of country exposure for the population groups (2025), pregnant women (2020) and SSP futures to 2100. It has a "Focus on" zoom to any region or country group, a profile for each country (top hazards, urban and rural split, several hazards at once), the highest values, a choice of background (grey by default, OpenStreetMap or satellite imagery) and a globe view. It loads the MapLibre GL map library from the web, so it needs an internet connection. Gridded hazard and population layers from Google Earth Engine will be added later.
 - **`charts.html`: charts and tables (about 4.5 MB).** The full dashboard described below. It is a single self-contained file that needs no server or internet connection.
 
 Open either page in a current version of Chrome, Edge, Firefox or Safari. Keep the two files in the same folder so the links between them work.
