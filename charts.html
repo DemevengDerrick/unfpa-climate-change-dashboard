@@ -126,8 +126,8 @@ table.dt tr:hover td{background:var(--hit)}
 .prose h3{font-size:14px;margin:16px 0 4px}
 .prose a{color:var(--accent)}
 .cite{border-left:4px solid var(--accent)}
-.cite h3:first-of-type{margin-top:10px}
-.cite blockquote{margin:6px 0 10px;padding:10px 14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:13px}
+.credits{margin:8px 0 2px;padding-left:18px}
+.credits li{margin:4px 0}
 .prose p,.prose li{color:var(--ink2)}
 .kv{display:grid;grid-template-columns:180px 1fr;gap:4px 12px;font-size:12.5px}
 .kv div:nth-child(odd){color:var(--muted)}
@@ -175,7 +175,7 @@ table.dt tr:hover td{background:var(--hit)}
     <button data-tab="multi" data-secs="groups preg">Multi-hazard</button>
     <button data-tab="ssp" data-secs="ssp">Trends</button>
     <button data-tab="data" data-secs="data">Data table</button>
-    <button data-tab="notes" data-secs="data">Methodology, citation &amp; notes</button>
+    <button data-tab="notes" data-secs="data">Notes &amp; sources</button>
   </nav>
 </header>
 <main>
@@ -280,14 +280,14 @@ table.dt tr:hover td{background:var(--hit)}
 </section>
 <section class="view" id="v-notes">
   <div class="card prose cite" id="method">
-    <h2>Methodology and citation</h2>
-    <h3>Methodology</h3>
-    <p>Documentation for each hazard (source, processing steps, thresholds and processing scripts) is in the GCHD repository: <a href="https://github.com/unicef/GCHD" target="_blank" rel="noopener">github.com/unicef/GCHD</a>.</p>
-    <p>The STAC catalog lists the metadata for each layer: <a href="https://unicef.github.io/GCHD/STAC_catalog/browser/" target="_blank" rel="noopener">unicef.github.io/GCHD/STAC_catalog/browser</a>.</p>
-    <h3>How to cite</h3>
-    <p>Suggested form:</p>
-    <blockquote>UNICEF (2026). Global Children's Hazard Database (GCHD). United Nations Children's Fund. <a href="https://github.com/unicef/GCHD" target="_blank" rel="noopener">https://github.com/unicef/GCHD</a> (accessed date).</blockquote>
-    <p>Please also cite the underlying data producers: ECMWF/Copernicus ERA5 for heat, TerraClimate for SPEI, and WorldPop for population.</p>
+    <h2>Data sources and credits</h2>
+    <ul class="credits">
+      <li><b>Hazard layers:</b> UNICEF <a href="https://github.com/unicef/GCHD" target="_blank" rel="noopener">Global Children's Hazard Database (GCHD)</a>, which documents how each layer was made. Layer metadata is in its <a href="https://unicef.github.io/GCHD/STAC_catalog/browser/" target="_blank" rel="noopener">STAC catalog</a>.</li>
+      <li><b>Heat:</b> ECMWF/Copernicus <a href="https://cds.climate.copernicus.eu/" target="_blank" rel="noopener">ERA5</a> reanalysis.</li>
+      <li><b>Drought (SPEI):</b> <a href="https://www.climatologylab.org/terraclimate.html" target="_blank" rel="noopener">TerraClimate</a>.</li>
+      <li><b>Population:</b> <a href="https://www.worldpop.org/" target="_blank" rel="noopener">WorldPop</a>.</li>
+      <li><b>Boundaries:</b> United Nations Geospatial.</li>
+    </ul>
   </div>
   <div class="card prose" id="notes"></div>
   <div class="card"><h2>Hazard taxonomy</h2><div class="tablewrap" id="taxTable"></div></div>
